@@ -59,8 +59,11 @@ rsync -avz --exclude node_modules --exclude dist --exclude .git \
 
 cd ~/soga-backend
 docker compose -f docker-compose.prod.yml --env-file .env.production -p soga-backend up -d --build
-docker compose -f docker-compose.prod.yml --env-file .env.production -p soga-backend exec api npx prisma migrate deploy
+# Les migrations sont appliquées automatiquement au démarrage du conteneur.
 docker compose -f docker-compose.prod.yml --env-file .env.production -p soga-backend exec api npx tsx prisma/seed.ts
+# Le seed crée un admin avec un mot de passe par défaut : le changer aussitôt
+docker compose -f docker-compose.prod.yml --env-file .env.production -p soga-backend exec \
+  -e ADMIN_EMAIL=... -e ADMIN_PASSWORD=... api npx tsx scripts/set-admin-credentials.ts
 ```
 
 ### Routage Caddy
@@ -99,8 +102,25 @@ Proxy: DNS only (pas de proxy Cloudflare — Caddy a besoin d'atteindre le serve
 ```bash
 # Resynchroniser le code, puis :
 docker compose -f docker-compose.prod.yml --env-file .env.production -p soga-backend up -d --build
-docker compose -f docker-compose.prod.yml --env-file .env.production -p soga-backend exec api npx prisma migrate deploy
+# Les migrations en attente sont appliquées automatiquement au démarrage.
+# Suivre le démarrage : docker compose ... -p soga-backend logs -f api
 ```
+
+### Passage à l'image non-root (une seule fois)
+
+Depuis que l'API tourne avec l'utilisateur non privilégié `node`, le volume
+`uploads` créé auparavant (propriété de `root`) n'est plus accessible en
+écriture. À lancer une seule fois, lors du premier déploiement de la
+nouvelle image :
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production -p soga-backend run --rm --no-deps \
+  --user root --cap-add CHOWN --entrypoint chown api -R node:node /app/uploads
+```
+
+`--cap-add CHOWN` est nécessaire car le service tourne sans aucune capacité
+Linux (`cap_drop: ALL`). Inutile sur une installation neuve : le volume est
+alors créé directement avec les bons droits.
 
 ## Mise à jour du contenu
 

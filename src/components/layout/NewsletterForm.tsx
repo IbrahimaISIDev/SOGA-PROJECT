@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Honeypot from "@/components/ui/Honeypot";
+import { HONEYPOT_FIELD, honeypotValue, submitErrorMessage } from "@/lib/forms";
 import { isValidEmail } from "@/lib/validators";
 
 export default function NewsletterForm() {
@@ -25,9 +27,12 @@ export default function NewsletterForm() {
       const res = await fetch("/api/newsletter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, [HONEYPOT_FIELD]: honeypotValue(e) }),
       });
-      if (!res.ok) throw new Error("request-failed");
+      if (!res.ok) {
+        setError(await submitErrorMessage(res, "Une erreur est survenue. Veuillez réessayer."));
+        return;
+      }
       setSubmitted(true);
     } catch {
       setError("Une erreur est survenue. Veuillez réessayer.");
@@ -84,6 +89,7 @@ export default function NewsletterForm() {
           {error}
         </p>
       )}
+      <Honeypot />
     </form>
   );
 }

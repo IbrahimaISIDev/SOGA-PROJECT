@@ -1,9 +1,10 @@
 import { readCollection } from "@/lib/content";
 import type { Thematique, Publication, Expert } from "@/data/thinktank";
+import type { ApiExpert, ApiPublication, ApiThematique } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-function mapThematique(api: any): Thematique {
+function mapThematique(api: ApiThematique): Thematique {
   return {
     id: api.id,
     titre: api.nom,
@@ -11,11 +12,11 @@ function mapThematique(api: any): Thematique {
   };
 }
 
-function mapPublication(api: any): Publication {
+function mapPublication(api: ApiPublication): Publication {
   return {
     id: api.id,
     slug: api.slug,
-    type: api.type || "rapport",
+    type: (api.type || "rapport") as Publication["type"],
     titre: api.titre,
     auteurs: api.auteurs || [],
     date: api.date,
@@ -26,7 +27,7 @@ function mapPublication(api: any): Publication {
   };
 }
 
-function mapExpert(api: any): Expert {
+function mapExpert(api: ApiExpert): Expert {
   return {
     id: api.id,
     nom: api.nom,

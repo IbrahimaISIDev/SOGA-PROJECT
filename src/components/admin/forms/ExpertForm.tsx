@@ -1,35 +1,24 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { slugify } from '@/lib/admin/slugify';
+import { flag, text, type AdminFormProps } from '@/lib/admin/types';
 
-interface ExpertFormProps {
-  initialData?: any;
-  onSubmit: (data: any) => void;
-  onCancel: () => void;
-  error?: string | null;
-  isLoading?: boolean;
-}
+type ExpertFormProps = AdminFormProps;
 
 export default function ExpertForm({ initialData, onSubmit, onCancel, error, isLoading }: ExpertFormProps) {
   const [formData, setFormData] = useState({
-    nom: initialData?.nom || '',
-    prenom: initialData?.prenom || '',
-    slug: initialData?.slug || '',
-    titre: initialData?.titre || '',
-    institution: initialData?.institution || '',
-    specialite: initialData?.specialite || '',
-    bio: initialData?.bio || '',
-    image: initialData?.image || '',
-    published: initialData?.published ?? false,
+    nom: text(initialData, 'nom'),
+    prenom: text(initialData, 'prenom'),
+    slug: text(initialData, 'slug'),
+    titre: text(initialData, 'titre'),
+    institution: text(initialData, 'institution'),
+    specialite: text(initialData, 'specialite'),
+    bio: text(initialData, 'bio'),
+    image: text(initialData, 'image'),
+    published: flag(initialData, 'published', false),
   });
-  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
-
-  useEffect(() => {
-    if (!slugManuallyEdited && formData.nom && formData.prenom) {
-      setFormData((prev) => ({ ...prev, slug: slugify(`${formData.nom} ${formData.prenom}`) }));
-    }
-  }, [formData.nom, formData.prenom, slugManuallyEdited]);
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(Boolean(initialData?.slug));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,10 +32,11 @@ export default function ExpertForm({ initialData, onSubmit, onCancel, error, isL
       setSlugManuallyEdited(true);
     }
 
-    setFormData({
-      ...formData,
-      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value,
-    });
+    const next = { ...formData, [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value };
+    if (!slugManuallyEdited && (name === 'nom' || name === 'prenom') && next.nom && next.prenom) {
+      next.slug = slugify(`${next.nom} ${next.prenom}`);
+    }
+    setFormData(next);
   };
 
   return (

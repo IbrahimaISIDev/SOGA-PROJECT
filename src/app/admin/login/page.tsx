@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, Mail, GraduationCap, Eye, EyeOff } from 'lucide-react';
 import api from '@/lib/admin/api';
+import { apiErrorMessage } from '@/lib/admin/types';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -26,8 +27,8 @@ export default function LoginPage() {
       localStorage.setItem('user', JSON.stringify(user));
 
       router.push('/admin');
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Échec de la connexion');
+    } catch (err) {
+      setError(apiErrorMessage(err) || 'Échec de la connexion');
     } finally {
       setLoading(false);
     }

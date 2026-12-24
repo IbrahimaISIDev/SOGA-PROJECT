@@ -4,6 +4,19 @@ import { useState, useRef } from "react";
 import Link from "next/link";
 import type { Formation } from "@/data/formations";
 import { Input, Select } from "@/components/ui/Input";
+import { isValidEmail } from "@/lib/validators";
+import { HONEYPOT_FIELD } from "@/lib/forms";
+import {
+  DIPLOMES,
+  DOCUMENTS,
+  RYTHMES,
+  MAX_TOTAL_FILES_BYTES,
+  formatSize,
+  isAcceptedFileName,
+  labelOf,
+  pieceField,
+  type DocumentKey,
+} from "@/lib/candidature";
 
 const ETAPES = [
   { num: 1, titre: "Identité" },
@@ -13,34 +26,66 @@ const ETAPES = [
   { num: 5, titre: "Récapitulatif" },
 ];
 
-const DIPLOMES = [
-  { value: "bac", label: "Baccalauréat" },
-  { value: "bts", label: "BTS / DTS" },
-  { value: "licence", label: "Licence" },
-  { value: "master", label: "Master" },
-  { value: "autre", label: "Autre" },
-];
+type Fields = {
+  prenom: string;
+  nom: string;
+  naissance: string;
+  nationalite: string;
+  email: string;
+  tel: string;
+  diplome: string;
+  annee: string;
+  etablissement: string;
+  mention: string;
+  rythme: string;
+  voeu2: string;
+};
 
-const RYTHMES = [
-  { value: "temps-plein", label: "Temps plein" },
-  { value: "alternance", label: "Alternance" },
-];
-
-const DOCUMENTS = [
-  { label: "Relevé de notes du dernier diplôme", required: true },
-  { label: "Diplôme ou attestation de réussite", required: true },
-  { label: "Pièce d'identité (CNI ou passeport)", required: true },
-  { label: "CV (si applicable)", required: false },
-];
+const INITIAL_FIELDS: Fields = {
+  prenom: "",
+  nom: "",
+  naissance: "",
+  nationalite: "",
+  email: "",
+  tel: "",
+  diplome: "",
+  annee: "",
+  etablissement: "",
+  mention: "",
+  rythme: RYTHMES[0].value,
+  voeu2: "",
+};
 
 export default function CandidatureWizard({ formations }: { formations: Formation[] }) {
   const [etape, setEtape] = useState(1);
   const [formationChoisie, setFormationChoisie] = useState<string | null>(null);
+  // Les étapes démontent leurs champs : l'état doit vivre ici pour survivre
+  // à la navigation et être envoyé à la fin.
+  const [fields, setFields] = useState<Fields>(INITIAL_FIELDS);
+  const [files, setFiles] = useState<Partial<Record<DocumentKey, File>>>({});
+  const [attestation, setAttestation] = useState(false);
+  const [honeypot, setHoneypot] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmationSent, setConfirmationSent] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [stepError, setStepError] = useState<string | null>(null);
   const stepRef = useRef<HTMLDivElement>(null);
 
-  const validateStep = (): boolean => {
+  const bind = (key: keyof Fields) => ({
+    value: fields[key],
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+      setFields((prev) => ({ ...prev, [key]: e.target.value })),
+  });
+
+  const totalFilesSize = Object.values(files).reduce((sum, file) => sum + (file?.size ?? 0), 0);
+
+  const fail = (message: string, focusId?: string) => {
+    setStepError(message);
+    if (focusId) document.getElementById(focusId)?.focus();
+    return false;
+  };
+
+  const validateStep = (now: Date): boolean => {
     const inputs = stepRef.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[required]") ?? [];
     const empty = Array.from(inputs).find((el) => {
       if (el instanceof HTMLInputElement && el.type === "checkbox") return !el.checked;
@@ -51,23 +96,87 @@ export default function CandidatureWizard({ formations }: { formations: Formatio
       (empty as HTMLElement).focus();
       return false;
     }
+    if (etape === 1) {
+      if (!isValidEmail(fields.email.trim())) return fail("L'adresse e-mail n'est pas valide.", "email");
+      if (!/^[+\d][\d\s().-]{5,24}$/.test(fields.tel.trim())) {
+        return fail("Le numéro de téléphone n'est pas valide.", "tel");
+      }
+      if (new Date(fields.naissance).getTime() > now.getTime()) {
+        return fail("La date de naissance n'est pas valide.", "naissance");
+      }
+    }
+    if (etape === 2) {
+      const annee = Number(fields.annee);
+      if (!Number.isInteger(annee) || annee < 1950 || annee > now.getFullYear() + 1) {
+        return fail("L'année d'obtention n'est pas valide.", "annee");
+      }
+    }
     if (etape === 3 && !formationChoisie) {
-      setStepError("Veuillez sélectionner une filière avant de continuer.");
-      return false;
+      return fail("Veuillez sélectionner une filière avant de continuer.");
+    }
+    if (etape === 4 && totalFilesSize > MAX_TOTAL_FILES_BYTES) {
+      return fail(
+        `Vos pièces font ${formatSize(totalFilesSize)} au total : la limite est de 4 Mo. ` +
+          "Compressez ou scannez-les en plus basse résolution.",
+      );
     }
     return true;
   };
 
+  const handleFile = (key: DocumentKey) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    setStepError(null);
+    if (!file) return;
+    if (!isAcceptedFileName(file.name)) {
+      e.target.value = "";
+      setStepError("Format non accepté : PDF, JPG ou PNG uniquement.");
+      return;
+    }
+    setFiles((prev) => ({ ...prev, [key]: file }));
+  };
+
   const handleNext = () => {
     setStepError(null);
-    if (!validateStep()) return;
+    if (!validateStep(new Date())) return;
     setEtape((e) => Math.min(ETAPES.length, e + 1));
   };
 
-  const handleSubmitFinal = () => {
+  const handleSubmitFinal = async () => {
     setStepError(null);
-    if (!validateStep()) return;
-    setSubmitted(true);
+    if (!validateStep(new Date()) || submitting || !formationChoisie) return;
+
+    const body = new FormData();
+    for (const [key, value] of Object.entries(fields)) body.append(key, value.trim());
+    body.append("formation", formationChoisie);
+    body.append("attestation", attestation ? "on" : "");
+    body.append(HONEYPOT_FIELD, honeypot);
+    for (const doc of DOCUMENTS) {
+      const file = files[doc.key];
+      if (file) body.append(pieceField(doc.key), file, file.name);
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/candidature", { method: "POST", body });
+      const json = (await res.json().catch(() => null)) as
+        | { ok: boolean; error?: string; confirmationSent?: boolean }
+        | null;
+      if (!res.ok || !json?.ok) {
+        setStepError(
+          json?.error ??
+            (res.status === 413
+              ? "Vos pièces jointes sont trop volumineuses (4 Mo maximum au total)."
+              : "Une erreur est survenue lors de l'envoi. Veuillez réessayer dans quelques instants."),
+        );
+        return;
+      }
+      setConfirmationSent(Boolean(json.confirmationSent));
+      setSubmitted(true);
+    } catch {
+      setStepError("Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handlePrev = () => {
@@ -93,8 +202,9 @@ export default function CandidatureWizard({ formations }: { formations: Formatio
             Candidature soumise !
           </h1>
           <p className="text-body text-soga-muted mb-8">
-            Votre dossier a été enregistré. Vous recevrez une confirmation par
-            e-mail dans les 24h. Notre comité vous répondra sous 10 jours ouvrés.
+            Votre dossier a bien été transmis à notre service des admissions.
+            {confirmationSent && ` Un e-mail de confirmation vous a été envoyé à ${fields.email.trim()}.`}{" "}
+            Notre comité vous répondra sous 10 jours ouvrés.
           </p>
           <Link
             href="/admissions"
@@ -173,19 +283,19 @@ export default function CandidatureWizard({ formations }: { formations: Formatio
           <fieldset className="border-0 p-0 m-0">
             <legend className="sr-only">Identité</legend>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
-              <Input label="Prénom" id="prenom" required placeholder="Ex : Aminata" />
-              <Input label="Nom" id="nom" required placeholder="Ex : Diallo" />
-              <Input label="Date de naissance" id="naissance" type="date" required />
+              <Input label="Prénom" id="prenom" {...bind("prenom")} required autoComplete="given-name" placeholder="Ex : Aminata" />
+              <Input label="Nom" id="nom" {...bind("nom")} required autoComplete="family-name" placeholder="Ex : Diallo" />
+              <Input label="Date de naissance" id="naissance" {...bind("naissance")} type="date" required />
               <Input
                 label="Nationalité"
-                id="nationalite"
+                id="nationalite" {...bind("nationalite")}
                 required
                 placeholder="Ex : Sénégalaise"
               />
               <div className="sm:col-span-2">
                 <Input
                   label="Adresse e-mail"
-                  id="email"
+                  id="email" {...bind("email")}
                   type="email"
                   required
                   placeholder="vous@exemple.com"
@@ -194,7 +304,7 @@ export default function CandidatureWizard({ formations }: { formations: Formatio
               <div className="sm:col-span-2">
                 <Input
                   label="Téléphone"
-                  id="tel"
+                  id="tel" {...bind("tel")}
                   type="tel"
                   required
                   placeholder="+221 7X XXX XX XX"
@@ -211,14 +321,14 @@ export default function CandidatureWizard({ formations }: { formations: Formatio
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <Select
                   label="Dernier diplôme obtenu"
-                  id="diplome"
+                  id="diplome" {...bind("diplome")}
                   required
                   placeholder="Sélectionnez"
                   options={DIPLOMES}
                 />
                 <Input
                   label="Année d'obtention"
-                  id="annee"
+                  id="annee" {...bind("annee")}
                   type="number"
                   required
                   placeholder="2024"
@@ -226,12 +336,12 @@ export default function CandidatureWizard({ formations }: { formations: Formatio
               </div>
               <Input
                 label="Établissement"
-                id="etablissement"
+                id="etablissement" {...bind("etablissement")}
                 placeholder="Nom de l'établissement"
               />
               <Input
                 label="Mention / moyenne"
-                id="mention"
+                id="mention" {...bind("mention")}
                 placeholder="Ex. Assez bien — 13,5/20"
                 hint="Optionnel — renforce votre dossier"
               />
@@ -253,7 +363,10 @@ export default function CandidatureWizard({ formations }: { formations: Formatio
                     <button
                       key={f.slug}
                       type="button"
-                      onClick={() => setFormationChoisie(f.slug)}
+                      onClick={() => {
+                        setFormationChoisie(f.slug);
+                        if (fields.voeu2 === f.slug) setFields((prev) => ({ ...prev, voeu2: "" }));
+                      }}
                       aria-pressed={formationChoisie === f.slug}
                       className="text-left rounded-md p-4 border-2 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-soga-gold focus-visible:outline-offset-2"
                       style={{
@@ -281,17 +394,19 @@ export default function CandidatureWizard({ formations }: { formations: Formatio
 
               {/* Rythme */}
               <div className="max-w-xs">
-                <Select label="Rythme souhaité" id="rythme" options={RYTHMES} />
+                <Select label="Rythme souhaité" id="rythme" {...bind("rythme")} options={RYTHMES} />
               </div>
 
               {/* Vœu secondaire */}
               <div className="max-w-xs">
                 <Select
                   label="Vœu secondaire (optionnel)"
-                  id="voeu2"
+                  id="voeu2" {...bind("voeu2")}
                   options={[
                     { value: "", label: "— Aucun —" },
-                    ...formations.map((f) => ({ value: f.slug, label: f.titre })),
+                    ...formations
+                      .filter((f) => f.slug !== formationChoisie)
+                      .map((f) => ({ value: f.slug, label: f.titre })),
                   ]}
                 />
               </div>
@@ -303,25 +418,64 @@ export default function CandidatureWizard({ formations }: { formations: Formatio
           <fieldset className="border-0 p-0 m-0">
             <legend className="sr-only">Pièces justificatives</legend>
             <div className="space-y-5">
-              {DOCUMENTS.map((doc) => (
-                <div key={doc.label}>
-                  <label className="text-small font-medium text-soga-ink block mb-1.5">
-                    {doc.label}
-                    {doc.required && (
-                      <span className="text-red-500 ml-0.5">*</span>
+              {DOCUMENTS.map((doc) => {
+                const selected = files[doc.key];
+                return (
+                  <div key={doc.key}>
+                    <label
+                      htmlFor={`doc-${doc.key}`}
+                      className="text-small font-medium text-soga-ink block mb-1.5"
+                    >
+                      {doc.label}
+                      {doc.required && (
+                        <span className="text-red-500 ml-0.5">*</span>
+                      )}
+                    </label>
+                    <input
+                      id={`doc-${doc.key}`}
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      // Un champ fichier se vide quand l'étape est démontée :
+                      // on ne l'exige plus si le fichier est déjà en mémoire.
+                      required={doc.required && !selected}
+                      onChange={handleFile(doc.key)}
+                      className="block w-full text-small text-soga-muted file:mr-4 file:py-2.5 file:px-4 file:border file:border-soga-line file:text-soga-ink file:bg-soga-sand file:text-[13px] file:cursor-pointer hover:file:border-soga-gold transition-colors"
+                    />
+                    {selected ? (
+                      <p className="text-[12px] text-soga-ink mt-1.5 flex items-center gap-2">
+                        <span className="text-soga-gold" aria-hidden="true">✓</span>
+                        <span className="truncate">{selected.name}</span>
+                        <span className="text-soga-muted shrink-0">({formatSize(selected.size)})</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFiles((prev) => {
+                              const next = { ...prev };
+                              delete next[doc.key];
+                              return next;
+                            })
+                          }
+                          className="ml-auto shrink-0 underline text-soga-muted hover:text-soga-ink"
+                        >
+                          Retirer
+                        </button>
+                      </p>
+                    ) : (
+                      <p className="text-eyebrow text-soga-muted mt-1 text-[10px]">
+                        PDF, JPG ou PNG
+                      </p>
                     )}
-                  </label>
-                  <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    required={doc.required}
-                    className="block w-full text-small text-soga-muted file:mr-4 file:py-2.5 file:px-4 file:border file:border-soga-line file:text-soga-ink file:bg-soga-sand file:text-[13px] file:cursor-pointer hover:file:border-soga-gold transition-colors"
-                  />
-                  <p className="text-eyebrow text-soga-muted mt-1 text-[10px]">
-                    PDF, JPG ou PNG · 5 Mo max
-                  </p>
-                </div>
-              ))}
+                  </div>
+                );
+              })}
+              <p
+                className={`text-small ${
+                  totalFilesSize > MAX_TOTAL_FILES_BYTES ? "text-red-600" : "text-soga-muted"
+                }`}
+                aria-live="polite"
+              >
+                Total : {formatSize(totalFilesSize)} sur 4 Mo maximum pour l&apos;ensemble des pièces.
+              </p>
             </div>
           </fieldset>
         )}
@@ -334,20 +488,53 @@ export default function CandidatureWizard({ formations }: { formations: Formatio
             >
               <p className="text-eyebrow text-soga-muted mb-3">RÉCAPITULATIF</p>
               <p className="text-small text-soga-muted">
-                Vérifiez vos informations avant de soumettre votre candidature. Vous
-                recevrez une confirmation par e-mail dans les 24h.
+                Vérifiez vos informations avant de soumettre votre candidature.
+                Revenez aux étapes précédentes pour les corriger.
               </p>
-              {formationChoisie && (
-                <p className="text-body text-soga-ink mt-4">
-                  Formation sélectionnée :{" "}
-                  <strong>
-                    {formations.find((f) => f.slug === formationChoisie)?.titre}
-                  </strong>
-                </p>
-              )}
+              <dl className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-x-6 gap-y-2 mt-4 text-small">
+                {[
+                  ["Candidat", `${fields.prenom} ${fields.nom}`],
+                  ["Contact", `${fields.email} · ${fields.tel}`],
+                  ["Dernier diplôme", `${labelOf(DIPLOMES, fields.diplome)} (${fields.annee})`],
+                  ["Formation", formations.find((f) => f.slug === formationChoisie)?.titre ?? "—"],
+                  ["Rythme", labelOf(RYTHMES, fields.rythme)],
+                  ...(fields.voeu2
+                    ? [["Vœu secondaire", formations.find((f) => f.slug === fields.voeu2)?.titre ?? "—"]]
+                    : []),
+                  [
+                    "Pièces jointes",
+                    `${Object.keys(files).length} fichier(s) · ${formatSize(totalFilesSize)}`,
+                  ],
+                ].map(([label, value]) => (
+                  <div key={label} className="contents">
+                    <dt className="text-soga-muted">{label}</dt>
+                    <dd className="text-soga-ink font-medium m-0">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            {/* Honeypot anti-spam : invisible et ignoré par les humains. */}
+            <div aria-hidden="true" className="absolute -left-[9999px] w-px h-px overflow-hidden">
+              <label>
+                Ne pas remplir ce champ
+                <input
+                  name={HONEYPOT_FIELD}
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                />
+              </label>
             </div>
             <label className="flex items-start gap-3 cursor-pointer">
-              <input type="checkbox" required className="mt-1 w-4 h-4" />
+              <input
+                type="checkbox"
+                required
+                checked={attestation}
+                onChange={(e) => setAttestation(e.target.checked)}
+                className="mt-1 w-4 h-4"
+              />
               <span className="text-small text-soga-ink leading-relaxed">
                 J&apos;atteste que les informations fournies sont exactes et
                 j&apos;accepte les conditions d&apos;utilisation de SOGA.
@@ -374,7 +561,7 @@ export default function CandidatureWizard({ formations }: { formations: Formatio
           <button
             type="button"
             onClick={handlePrev}
-            disabled={etape === 1}
+            disabled={etape === 1 || submitting}
             className="px-6 py-3 text-[14px] font-semibold border border-soga-ink text-soga-ink disabled:opacity-30 disabled:cursor-not-allowed hover:bg-soga-ink/5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-soga-gold focus-visible:outline-offset-2 min-h-[44px]"
           >
             ← Précédent
@@ -393,10 +580,12 @@ export default function CandidatureWizard({ formations }: { formations: Formatio
             <button
               type="button"
               onClick={handleSubmitFinal}
-              className="px-6 py-3 text-[14px] font-semibold text-soga-ink transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-soga-gold focus-visible:outline-offset-2 min-h-[44px]"
+              disabled={submitting}
+              aria-busy={submitting}
+              className="px-6 py-3 text-[14px] font-semibold text-soga-ink transition-opacity hover:opacity-80 disabled:opacity-60 disabled:cursor-wait focus-visible:outline focus-visible:outline-2 focus-visible:outline-soga-gold focus-visible:outline-offset-2 min-h-[44px]"
               style={{ backgroundColor: "#C9962C" }}
             >
-              Soumettre ma candidature
+              {submitting ? "Envoi en cours…" : "Soumettre ma candidature"}
             </button>
           )}
         </div>

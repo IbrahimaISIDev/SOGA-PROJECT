@@ -100,7 +100,7 @@ export default async function FicheFormation({
                     href={`/formations?pole=${formation.pole}`}
                     className="hover:text-white/70 transition-colors"
                   >
-                    {poleLabel[formation.pole]}
+                    {poleLabel[formation.pole] ?? formation.pole}
                   </Link>
                 </li>
                 <li aria-hidden>/</li>
@@ -352,7 +352,7 @@ export default async function FicheFormation({
             >
               <div className="container-soga">
                 <p className="text-eyebrow text-soga-muted mb-3">
-                  {poleLabel[formation.pole].toUpperCase()} — AUTRES FORMATIONS
+                  {(poleLabel[formation.pole] ?? formation.pole).toUpperCase()} — AUTRES FORMATIONS
                 </p>
                 <h2 id="autres-title" className="text-h2 text-soga-ink mb-8">
                   À explorer aussi.

@@ -1,17 +1,18 @@
 import { readCollection } from "@/lib/content";
 import type { Formation } from "@/data/formations";
+import type { ApiFormation } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-function mapFormation(api: any): Formation {
+function mapFormation(api: ApiFormation): Formation {
   return {
     id: api.id,
     slug: api.slug,
     code: api.codeFiliere,
     titre: api.titre,
-    pole: api.pole,
-    niveau: api.niveau,
-    mode: api.rythme,
+    pole: api.pole as Formation["pole"],
+    niveau: api.niveau as Formation["niveau"],
+    mode: api.rythme as Formation["mode"],
     duree: api.duree,
     rentree: api.rentree || "",
     placesLimitees: api.placesLimitees || false,

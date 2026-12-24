@@ -1,37 +1,26 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { slugify } from '@/lib/admin/slugify';
+import { flag, lines, text, type AdminFormProps } from '@/lib/admin/types';
 
-interface PublicationFormProps {
-  initialData?: any;
-  onSubmit: (data: any) => void;
-  onCancel: () => void;
-  error?: string | null;
-  isLoading?: boolean;
-}
+type PublicationFormProps = AdminFormProps;
 
 export default function PublicationForm({ initialData, onSubmit, onCancel, error, isLoading }: PublicationFormProps) {
   const [formData, setFormData] = useState({
-    titre: initialData?.titre || '',
-    slug: initialData?.slug || '',
-    date: initialData?.date || new Date().toISOString().split('T')[0],
-    type: initialData?.type || '',
-    auteurs: (initialData?.auteurs || []).join('\n'),
-    thematique: initialData?.thematique || '',
-    description: initialData?.description || '',
-    image: initialData?.image || '',
-    fichier: initialData?.fichier || '',
-    telechargeable: initialData?.telechargeable ?? false,
-    published: initialData?.published ?? false,
+    titre: text(initialData, 'titre'),
+    slug: text(initialData, 'slug'),
+    date: text(initialData, 'date', new Date().toISOString().split('T')[0]),
+    type: text(initialData, 'type'),
+    auteurs: lines(initialData, 'auteurs'),
+    thematique: text(initialData, 'thematique'),
+    description: text(initialData, 'description'),
+    image: text(initialData, 'image'),
+    fichier: text(initialData, 'fichier'),
+    telechargeable: flag(initialData, 'telechargeable', false),
+    published: flag(initialData, 'published', false),
   });
-  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
-
-  useEffect(() => {
-    if (!slugManuallyEdited && formData.titre) {
-      setFormData((prev) => ({ ...prev, slug: slugify(formData.titre) }));
-    }
-  }, [formData.titre, slugManuallyEdited]);
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(Boolean(initialData?.slug));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,10 +40,11 @@ export default function PublicationForm({ initialData, onSubmit, onCancel, error
       setSlugManuallyEdited(true);
     }
 
-    setFormData({
-      ...formData,
-      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value,
-    });
+    const next = { ...formData, [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value };
+    if (!slugManuallyEdited && name === 'titre' && next.titre) {
+      next.slug = slugify(next.titre);
+    }
+    setFormData(next);
   };
 
   return (

@@ -6,7 +6,8 @@ import {
   LogOut, Menu, X, LayoutDashboard, BookOpen, Newspaper, Calendar,
   HeartHandshake, MessageSquare, Users, GraduationCap, FileText, Tag, Building2,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useAdminEmail } from '@/lib/admin/session';
 
 const menuItems = [
   { path: '/admin', label: 'Dashboard', icon: LayoutDashboard },
@@ -26,12 +27,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const router = useRouter();
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [userEmail, setUserEmail] = useState('');
-
-  useEffect(() => {
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
-    setUserEmail(user.email || '');
-  }, []);
+  const userEmail = useAdminEmail();
 
   const handleLogout = () => {
     localStorage.removeItem('token');

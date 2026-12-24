@@ -1,9 +1,10 @@
 import { readCollection } from "@/lib/content";
 import type { Article, Evenement } from "@/data/actualites";
+import type { ApiArticle, ApiEvenement } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-function mapArticle(api: any): Article {
+function mapArticle(api: ApiArticle): Article {
   return {
     id: api.id,
     slug: api.slug,
@@ -17,7 +18,7 @@ function mapArticle(api: any): Article {
   };
 }
 
-function mapEvenement(api: any): Evenement {
+function mapEvenement(api: ApiEvenement): Evenement {
   return {
     id: api.id,
     slug: api.slug,

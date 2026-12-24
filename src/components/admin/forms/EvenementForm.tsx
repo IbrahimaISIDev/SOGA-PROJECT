@@ -1,37 +1,26 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { slugify } from '@/lib/admin/slugify';
+import { flag, text, type AdminFormProps } from '@/lib/admin/types';
 
-interface EvenementFormProps {
-  initialData?: any;
-  onSubmit: (data: any) => void;
-  onCancel: () => void;
-  error?: string | null;
-  isLoading?: boolean;
-}
+type EvenementFormProps = AdminFormProps;
 
 export default function EvenementForm({ initialData, onSubmit, onCancel, error, isLoading }: EvenementFormProps) {
   const [formData, setFormData] = useState({
-    titre: initialData?.titre || '',
-    slug: initialData?.slug || '',
-    date: initialData?.date || new Date().toISOString().split('T')[0],
-    heure: initialData?.heure || '',
-    lieu: initialData?.lieu || '',
-    type: initialData?.type || '',
-    description: initialData?.description || '',
-    image: initialData?.image || '',
-    inscriptionOuverte: initialData?.inscriptionOuverte ?? true,
-    placesLimitees: initialData?.placesLimitees ?? false,
-    published: initialData?.published ?? false,
+    titre: text(initialData, 'titre'),
+    slug: text(initialData, 'slug'),
+    date: text(initialData, 'date', new Date().toISOString().split('T')[0]),
+    heure: text(initialData, 'heure'),
+    lieu: text(initialData, 'lieu'),
+    type: text(initialData, 'type'),
+    description: text(initialData, 'description'),
+    image: text(initialData, 'image'),
+    inscriptionOuverte: flag(initialData, 'inscriptionOuverte', true),
+    placesLimitees: flag(initialData, 'placesLimitees', false),
+    published: flag(initialData, 'published', false),
   });
-  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
-
-  useEffect(() => {
-    if (!slugManuallyEdited && formData.titre) {
-      setFormData((prev) => ({ ...prev, slug: slugify(formData.titre) }));
-    }
-  }, [formData.titre, slugManuallyEdited]);
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(Boolean(initialData?.slug));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,10 +34,11 @@ export default function EvenementForm({ initialData, onSubmit, onCancel, error, 
       setSlugManuallyEdited(true);
     }
 
-    setFormData({
-      ...formData,
-      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value,
-    });
+    const next = { ...formData, [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value };
+    if (!slugManuallyEdited && name === 'titre' && next.titre) {
+      next.slug = slugify(next.titre);
+    }
+    setFormData(next);
   };
 
   return (

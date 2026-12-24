@@ -1,9 +1,10 @@
 import { readCollection } from "@/lib/content";
 import type { Partenaire, Temoignage, CategoriePartenaire } from "@/data/ecosysteme";
+import type { ApiPartenaire, ApiTemoignage } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-function mapPartenaire(api: any): Partenaire {
+function mapPartenaire(api: ApiPartenaire): Partenaire {
   return {
     id: api.id,
     nom: api.nom,
@@ -13,7 +14,7 @@ function mapPartenaire(api: any): Partenaire {
   };
 }
 
-function mapTemoignage(api: any): Temoignage {
+function mapTemoignage(api: ApiTemoignage): Temoignage {
   return {
     id: api.id,
     auteur: api.nom,

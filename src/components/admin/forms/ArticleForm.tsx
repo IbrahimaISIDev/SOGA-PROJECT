@@ -1,34 +1,23 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { slugify } from '@/lib/admin/slugify';
+import { flag, text, type AdminFormProps } from '@/lib/admin/types';
 
-interface ArticleFormProps {
-  initialData?: any;
-  onSubmit: (data: any) => void;
-  onCancel: () => void;
-  error?: string | null;
-  isLoading?: boolean;
-}
+type ArticleFormProps = AdminFormProps;
 
 export default function ArticleForm({ initialData, onSubmit, onCancel, error, isLoading }: ArticleFormProps) {
   const [formData, setFormData] = useState({
-    titre: initialData?.titre || '',
-    slug: initialData?.slug || '',
-    resume: initialData?.resume || '',
-    contenu: initialData?.contenu || '',
-    categorie: initialData?.categorie || '',
-    image: initialData?.image || '',
-    date: initialData?.date || new Date().toISOString().split('T')[0],
-    published: initialData?.published ?? false,
+    titre: text(initialData, 'titre'),
+    slug: text(initialData, 'slug'),
+    resume: text(initialData, 'resume'),
+    contenu: text(initialData, 'contenu'),
+    categorie: text(initialData, 'categorie'),
+    image: text(initialData, 'image'),
+    date: text(initialData, 'date', new Date().toISOString().split('T')[0]),
+    published: flag(initialData, 'published', false),
   });
-  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
-
-  useEffect(() => {
-    if (!slugManuallyEdited && formData.titre) {
-      setFormData((prev) => ({ ...prev, slug: slugify(formData.titre) }));
-    }
-  }, [formData.titre, slugManuallyEdited]);
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(Boolean(initialData?.slug));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,10 +31,11 @@ export default function ArticleForm({ initialData, onSubmit, onCancel, error, is
       setSlugManuallyEdited(true);
     }
 
-    setFormData({
-      ...formData,
-      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value,
-    });
+    const next = { ...formData, [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value };
+    if (!slugManuallyEdited && name === 'titre' && next.titre) {
+      next.slug = slugify(next.titre);
+    }
+    setFormData(next);
   };
 
   return (

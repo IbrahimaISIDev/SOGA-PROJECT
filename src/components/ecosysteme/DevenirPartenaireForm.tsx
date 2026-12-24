@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Honeypot from "@/components/ui/Honeypot";
+import { HONEYPOT_FIELD, honeypotValue, submitErrorMessage } from "@/lib/forms";
 import { Input, Textarea, Select } from "@/components/ui/Input";
 import { isValidEmail } from "@/lib/validators";
 
@@ -61,9 +63,12 @@ export default function DevenirPartenaireForm() {
       const res = await fetch("/api/devenir-partenaire", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(fields),
+        body: JSON.stringify({ ...fields, [HONEYPOT_FIELD]: honeypotValue(e) }),
       });
-      if (!res.ok) throw new Error("request-failed");
+      if (!res.ok) {
+        setSubmitError(await submitErrorMessage(res, "Une erreur est survenue. Veuillez réessayer dans quelques instants."));
+        return;
+      }
       setSent(true);
     } catch {
       setSubmitError("Une erreur est survenue. Veuillez réessayer dans quelques instants.");
@@ -172,6 +177,7 @@ export default function DevenirPartenaireForm() {
       >
         {submitting ? "Envoi en cours…" : "Envoyer la demande"}
       </button>
+      <Honeypot />
     </form>
   );
 }

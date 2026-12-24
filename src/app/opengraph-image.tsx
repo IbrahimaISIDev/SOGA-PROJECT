@@ -60,8 +60,12 @@ export default function OGImage() {
           </div>
 
           {/* Title */}
+          {/* next/og (Satori) exige display:flex sur un div à plusieurs
+              enfants : un <br /> entre deux textes fait échouer le rendu. */}
           <div
             style={{
+              display: "flex",
+              flexDirection: "column",
               fontSize: "60px",
               fontFamily: "Georgia, serif",
               fontWeight: 600,
@@ -71,9 +75,8 @@ export default function OGImage() {
               maxWidth: "820px",
             }}
           >
-            Senegal Oil
-            <br />
-            and Gas Academy
+            <div>Senegal Oil</div>
+            <div>and Gas Academy</div>
           </div>
 
           {/* Gold rule */}

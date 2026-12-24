@@ -5,10 +5,11 @@ const CONTENT_ROOT = join(process.cwd(), "content");
 
 /**
  * Content JSON files store their sort key under `itemId` (a zero-padded
- * sequential id, e.g. f01, f02...) rather than `id`, because Tina's
- * GraphQL layer reserves the `id` field name on every document. These
- * helpers rename it back to `id` on the way out, so every other file in
- * the app can keep using `.id` as it always has.
+ * sequential id, e.g. f01, f02...) rather than `id` — a leftover from
+ * TinaCMS, which reserved `id`. These JSON files are now only the fallback
+ * used when the backend API is unreachable. These helpers rename the key
+ * back to `id` on the way out, so every other file in the app can keep
+ * using `.id` as it always has.
  */
 type WithItemId = { itemId: string; [key: string]: unknown };
 

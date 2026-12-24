@@ -152,6 +152,7 @@ export default async function FicheEvenement({
 
             {/* Right — inscription form (client) */}
             <EvenementInscriptionForm
+              slug={ev.slug}
               titre={ev.titre}
               inscriptionOuverte={ev.inscriptionOuverte}
             />
