@@ -3,26 +3,19 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CardFormation } from "@/components/ui/Card";
-import type { Formation, Niveau, Mode } from "@/data/formations";
+import type { Formation } from "@/data/formations";
+import { NIVEAUX, RYTHMES, isOneOf, type Mode, type Niveau } from "@/lib/formation-options";
 
 type Filtre = "Tous" | Niveau | Mode;
 
-const filtres: Filtre[] = [
-  "Tous",
-  "Technicien Spécialisé",
-  "BTS",
-  "Licence",
-  "Master",
-  "Temps plein",
-  "Alternance",
-];
+const filtres: Filtre[] = ["Tous", ...NIVEAUX, ...RYTHMES];
 
 export default function CatalogueFilter({ formations }: { formations: Formation[] }) {
   const [filtre, setFiltre] = useState<Filtre>("Tous");
 
   const filtered = formations.filter((f) => {
     if (filtre === "Tous") return true;
-    if (filtre === "Temps plein" || filtre === "Alternance") return f.mode === filtre;
+    if (isOneOf(RYTHMES, filtre)) return f.mode === filtre;
     return f.niveau === filtre;
   });
 

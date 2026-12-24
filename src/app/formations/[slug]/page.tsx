@@ -11,7 +11,7 @@ import { getFormations } from "@/lib/api/formations";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/site";
 import { getInstitution } from "@/lib/api/institution";
-import { POLE_LABELS, isPole } from "@/lib/poles";
+import { POLE_LABELS, isPole } from "@/lib/formation-options";
 
 // Une formation saisie avant la liste fermée peut porter un pôle inconnu : on affiche alors la valeur brute.
 function poleLabel(pole: string): string {
