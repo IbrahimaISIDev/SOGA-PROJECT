@@ -1,33 +1,22 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { slugify } from '@/lib/admin/slugify';
+import { flag, text, type AdminFormProps } from '@/lib/admin/types';
 
-interface TemoignageFormProps {
-  initialData?: any;
-  onSubmit: (data: any) => void;
-  onCancel: () => void;
-  error?: string | null;
-  isLoading?: boolean;
-}
+type TemoignageFormProps = AdminFormProps;
 
 export default function TemoignageForm({ initialData, onSubmit, onCancel, error, isLoading }: TemoignageFormProps) {
   const [formData, setFormData] = useState({
-    nom: initialData?.nom || '',
-    slug: initialData?.slug || '',
-    role: initialData?.role || '',
-    promotion: initialData?.promotion || '',
-    contenu: initialData?.contenu || '',
-    image: initialData?.image || '',
-    published: initialData?.published ?? false,
+    nom: text(initialData, 'nom'),
+    slug: text(initialData, 'slug'),
+    role: text(initialData, 'role'),
+    promotion: text(initialData, 'promotion'),
+    contenu: text(initialData, 'contenu'),
+    image: text(initialData, 'image'),
+    published: flag(initialData, 'published', false),
   });
-  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
-
-  useEffect(() => {
-    if (!slugManuallyEdited && formData.nom) {
-      setFormData((prev) => ({ ...prev, slug: slugify(formData.nom) }));
-    }
-  }, [formData.nom, slugManuallyEdited]);
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(Boolean(initialData?.slug));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,10 +30,11 @@ export default function TemoignageForm({ initialData, onSubmit, onCancel, error,
       setSlugManuallyEdited(true);
     }
 
-    setFormData({
-      ...formData,
-      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value,
-    });
+    const next = { ...formData, [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value };
+    if (!slugManuallyEdited && name === 'nom' && next.nom) {
+      next.slug = slugify(next.nom);
+    }
+    setFormData(next);
   };
 
   return (

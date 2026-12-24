@@ -6,19 +6,12 @@ import api from '@/lib/admin/api';
 import CRUDList from './CRUDList';
 import FormModal from './FormModal';
 import DetailModal from './DetailModal';
+import { errorMessage, type AdminFormProps, type AdminItem, type AdminPayload } from '@/lib/admin/types';
 
 interface Field {
   key: string;
   label: string;
   type?: 'text' | 'boolean' | 'date';
-}
-
-interface FormComponentProps {
-  initialData?: any;
-  onSubmit: (data: any) => void;
-  onCancel: () => void;
-  error?: string | null;
-  isLoading?: boolean;
 }
 
 interface CollectionPageProps {
@@ -29,7 +22,7 @@ interface CollectionPageProps {
   detailTitle: string;
   addLabel: string;
   editLabel: string;
-  FormComponent: React.ComponentType<FormComponentProps>;
+  FormComponent: React.ComponentType<AdminFormProps>;
 }
 
 export default function CollectionPage({
@@ -44,38 +37,38 @@ export default function CollectionPage({
 }: CollectionPageProps) {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
-  const [editingItem, setEditingItem] = useState<any>(null);
+  const [editingItem, setEditingItem] = useState<AdminItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showDetail, setShowDetail] = useState(false);
-  const [viewingItem, setViewingItem] = useState<any>(null);
+  const [viewingItem, setViewingItem] = useState<AdminItem | null>(null);
 
   const createMutation = useMutation({
-    mutationFn: (data: any) => api.post(`/${endpoint}`, data),
+    mutationFn: (data: AdminPayload) => api.post(`/${endpoint}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [endpoint] });
       setShowForm(false);
       setEditingItem(null);
       setError(null);
     },
-    onError: (err: any) => {
-      setError(err.response?.data?.error || err.message || 'Erreur lors de la création');
+    onError: (err: unknown) => {
+      setError(errorMessage(err, 'Erreur lors de la création'));
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: any }) => api.put(`/${endpoint}/${id}`, data),
+    mutationFn: ({ id, data }: { id: string; data: AdminPayload }) => api.put(`/${endpoint}/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [endpoint] });
       setShowForm(false);
       setEditingItem(null);
       setError(null);
     },
-    onError: (err: any) => {
-      setError(err.response?.data?.error || err.message || 'Erreur lors de la modification');
+    onError: (err: unknown) => {
+      setError(errorMessage(err, 'Erreur lors de la modification'));
     },
   });
 
-  const handleFormSubmit = (data: any) => {
+  const handleFormSubmit = (data: AdminPayload) => {
     setError(null);
     if (editingItem) {
       updateMutation.mutate({ id: editingItem.id, data });
@@ -90,13 +83,13 @@ export default function CollectionPage({
     setError(null);
   };
 
-  const handleEditClick = (item: any) => {
+  const handleEditClick = (item: AdminItem) => {
     setEditingItem(item);
     setShowForm(true);
     setError(null);
   };
 
-  const handleViewClick = (item: any) => {
+  const handleViewClick = (item: AdminItem) => {
     setViewingItem(item);
     setShowDetail(true);
   };

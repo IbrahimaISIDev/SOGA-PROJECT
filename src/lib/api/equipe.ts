@@ -1,9 +1,10 @@
 import { readCollection } from "@/lib/content";
 import type { MembreEquipe } from "@/data/institution";
+import type { ApiEquipe } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-function mapMembre(api: any): MembreEquipe {
+function mapMembre(api: ApiEquipe): MembreEquipe {
   return {
     id: api.id,
     slug: api.slug || api.id,

@@ -1,19 +1,20 @@
 'use client';
 
 import { X } from 'lucide-react';
+import type { AdminItem } from '@/lib/admin/types';
 
 interface DetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
-  data: any;
+  data: AdminItem | null;
   fields: { key: string; label: string; type?: 'text' | 'boolean' | 'date' }[];
 }
 
 export default function DetailModal({ isOpen, onClose, title, data, fields }: DetailModalProps) {
   if (!isOpen) return null;
 
-  const formatValue = (value: any, type?: string) => {
+  const formatValue = (value: unknown, type?: string) => {
     if (value === null || value === undefined || value === '') {
       return <span className="text-admin-muted">-</span>;
     }
@@ -26,7 +27,7 @@ export default function DetailModal({ isOpen, onClose, title, data, fields }: De
       );
     }
 
-    if (type === 'date') {
+    if (type === 'date' && (typeof value === 'string' || typeof value === 'number')) {
       return new Date(value).toLocaleDateString('fr-FR', {
         year: 'numeric',
         month: 'long',
@@ -58,7 +59,7 @@ export default function DetailModal({ isOpen, onClose, title, data, fields }: De
                   {field.label}
                 </span>
                 <span className="text-soga-sand sm:w-2/3 break-words">
-                  {formatValue(data[field.key], field.type)}
+                  {formatValue(data?.[field.key], field.type)}
                 </span>
               </div>
             ))}

@@ -4,14 +4,21 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/admin/api';
 import { useState } from 'react';
 import { Trash2, Edit, Plus, Search, Eye, EyeOff, ChevronLeft, ChevronRight } from 'lucide-react';
+import type { AdminItem } from '@/lib/admin/types';
 
 interface CRUDListProps {
   endpoint: string;
   title: string;
   columns: { key: string; label: string }[];
   onAddClick?: () => void;
-  onEditClick?: (item: any) => void;
-  onViewClick?: (item: any) => void;
+  onEditClick?: (item: AdminItem) => void;
+  onViewClick?: (item: AdminItem) => void;
+}
+
+function formatCell(value: unknown): string {
+  if (typeof value === 'boolean') return value ? 'Oui' : 'Non';
+  if (typeof value === 'string' || typeof value === 'number') return String(value) || '-';
+  return '-';
 }
 
 export default function CRUDList({ endpoint, title, columns, onAddClick, onEditClick, onViewClick }: CRUDListProps) {
@@ -23,7 +30,7 @@ export default function CRUDList({ endpoint, title, columns, onAddClick, onEditC
 
   const { data, isLoading, error } = useQuery({
     queryKey: [endpoint],
-    queryFn: () => api.get(`/${endpoint}`).then((res) => res.data),
+    queryFn: () => api.get<{ data?: AdminItem[] }>(`/${endpoint}`).then((res) => res.data),
   });
 
   const deleteMutation = useMutation({
@@ -51,7 +58,7 @@ export default function CRUDList({ endpoint, title, columns, onAddClick, onEditC
     togglePublishedMutation.mutate({ id, published: currentPublished });
   };
 
-  const filteredData = data?.data?.filter((item: any) => {
+  const filteredData = data?.data?.filter((item) => {
     const matchesSearch = columns.some((col) =>
       String(item[col.key] || '').toLowerCase().includes(searchTerm.toLowerCase())
     );
@@ -79,7 +86,7 @@ export default function CRUDList({ endpoint, title, columns, onAddClick, onEditC
   if (error) {
     return (
       <div className="admin-card p-6 border border-red-500/30">
-        <p className="text-red-400">Erreur: {(error as any).message}</p>
+        <p className="text-red-400">Erreur: {error.message}</p>
       </div>
     );
   }
@@ -179,7 +186,7 @@ export default function CRUDList({ endpoint, title, columns, onAddClick, onEditC
                   </td>
                 </tr>
               ) : (
-                paginatedData.map((item: any, index: number) => (
+                paginatedData.map((item, index) => (
                   <tr
                     key={item.id}
                     className="hover:bg-soga-gold/5 transition-colors animate-slide-in"
@@ -187,12 +194,12 @@ export default function CRUDList({ endpoint, title, columns, onAddClick, onEditC
                   >
                     {columns.map((col) => (
                       <td key={col.key} className="px-6 py-4 text-soga-sand">
-                        {item[col.key] || '-'}
+                        {formatCell(item[col.key])}
                       </td>
                     ))}
                     <td className="px-6 py-4 text-right">
                       <button
-                        onClick={() => handleTogglePublished(item.id, item.published)}
+                        onClick={() => handleTogglePublished(item.id, Boolean(item.published))}
                         className={`p-2 rounded-lg transition-colors ${
                           item.published
                             ? 'bg-green-500/10 text-green-400 hover:bg-green-500/20'

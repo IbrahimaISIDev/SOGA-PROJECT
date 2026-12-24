@@ -1,22 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAdminToken } from '@/lib/admin/session';
 
 export default function AdminAuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [checked, setChecked] = useState(false);
+  const token = useAdminToken();
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      router.replace('/admin/login');
-      return;
-    }
-    setChecked(true);
-  }, [router]);
+    if (token === null) router.replace('/admin/login');
+  }, [token, router]);
 
-  if (!checked) return null;
+  if (!token) return null;
 
   return <>{children}</>;
 }

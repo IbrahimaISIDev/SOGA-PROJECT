@@ -1,8 +1,9 @@
 import { staticInstitutionDoc, type InstitutionDoc } from "@/data/institution";
+import type { ApiInstitution } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-function mapInstitution(api: any): InstitutionDoc {
+function mapInstitution(api: ApiInstitution): InstitutionDoc {
   return {
     nom: api.nom,
     sigle: api.sigle || "",

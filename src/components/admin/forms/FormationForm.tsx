@@ -1,44 +1,33 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { slugify } from '@/lib/admin/slugify';
+import { flag, lines, text, type AdminFormProps } from '@/lib/admin/types';
 
-interface FormationFormProps {
-  initialData?: any;
-  onSubmit: (data: any) => void;
-  onCancel: () => void;
-  error?: string | null;
-  isLoading?: boolean;
-}
+type FormationFormProps = AdminFormProps;
 
 export default function FormationForm({ initialData, onSubmit, onCancel, error, isLoading }: FormationFormProps) {
   const [formData, setFormData] = useState({
-    titre: initialData?.titre || '',
-    slug: initialData?.slug || '',
-    codeFiliere: initialData?.codeFiliere || '',
-    pole: initialData?.pole || '',
-    niveau: initialData?.niveau || '',
-    rythme: initialData?.rythme || '',
-    duree: initialData?.duree || '',
-    description: initialData?.description || '',
-    image: initialData?.image || '',
-    published: initialData?.published ?? false,
-    rentree: initialData?.rentree || '',
-    placesLimitees: initialData?.placesLimitees ?? false,
-    capacite: initialData?.capacite ?? '',
-    brochureUrl: initialData?.brochureUrl || '',
-    objectifs: initialData?.objectifs || '',
-    conditionsAdmission: initialData?.conditionsAdmission || '',
-    publicConcerne: initialData?.publicConcerne || '',
-    debouches: (initialData?.debouches || []).join('\n'),
+    titre: text(initialData, 'titre'),
+    slug: text(initialData, 'slug'),
+    codeFiliere: text(initialData, 'codeFiliere'),
+    pole: text(initialData, 'pole'),
+    niveau: text(initialData, 'niveau'),
+    rythme: text(initialData, 'rythme'),
+    duree: text(initialData, 'duree'),
+    description: text(initialData, 'description'),
+    image: text(initialData, 'image'),
+    published: flag(initialData, 'published', false),
+    rentree: text(initialData, 'rentree'),
+    placesLimitees: flag(initialData, 'placesLimitees', false),
+    capacite: text(initialData, 'capacite'),
+    brochureUrl: text(initialData, 'brochureUrl'),
+    objectifs: text(initialData, 'objectifs'),
+    conditionsAdmission: text(initialData, 'conditionsAdmission'),
+    publicConcerne: text(initialData, 'publicConcerne'),
+    debouches: lines(initialData, 'debouches'),
   });
-  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
-
-  useEffect(() => {
-    if (!slugManuallyEdited && formData.titre) {
-      setFormData((prev) => ({ ...prev, slug: slugify(formData.titre) }));
-    }
-  }, [formData.titre, slugManuallyEdited]);
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(Boolean(initialData?.slug));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,10 +48,11 @@ export default function FormationForm({ initialData, onSubmit, onCancel, error, 
       setSlugManuallyEdited(true);
     }
 
-    setFormData({
-      ...formData,
-      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value,
-    });
+    const next = { ...formData, [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value };
+    if (!slugManuallyEdited && name === 'titre' && next.titre) {
+      next.slug = slugify(next.titre);
+    }
+    setFormData(next);
   };
 
   return (

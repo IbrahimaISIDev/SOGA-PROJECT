@@ -1,38 +1,27 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { slugify } from '@/lib/admin/slugify';
+import { flag, lines, text, type AdminFormProps } from '@/lib/admin/types';
 
-interface EquipeFormProps {
-  initialData?: any;
-  onSubmit: (data: any) => void;
-  onCancel: () => void;
-  error?: string | null;
-  isLoading?: boolean;
-}
+type EquipeFormProps = AdminFormProps;
 
 export default function EquipeForm({ initialData, onSubmit, onCancel, error, isLoading }: EquipeFormProps) {
   const [formData, setFormData] = useState({
-    nom: initialData?.nom || '',
-    prenom: initialData?.prenom || '',
-    slug: initialData?.slug || '',
-    role: initialData?.role || '',
-    direction: initialData?.direction || '',
-    specialite: initialData?.specialite || '',
-    bio: initialData?.bio || '',
-    filieres: (initialData?.filieres || []).join('\n'),
-    email: initialData?.email || '',
-    image: initialData?.image || '',
-    linkedin: initialData?.linkedin || '',
-    published: initialData?.published ?? false,
+    nom: text(initialData, 'nom'),
+    prenom: text(initialData, 'prenom'),
+    slug: text(initialData, 'slug'),
+    role: text(initialData, 'role'),
+    direction: text(initialData, 'direction'),
+    specialite: text(initialData, 'specialite'),
+    bio: text(initialData, 'bio'),
+    filieres: lines(initialData, 'filieres'),
+    email: text(initialData, 'email'),
+    image: text(initialData, 'image'),
+    linkedin: text(initialData, 'linkedin'),
+    published: flag(initialData, 'published', false),
   });
-  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
-
-  useEffect(() => {
-    if (!slugManuallyEdited && formData.nom && formData.prenom) {
-      setFormData((prev) => ({ ...prev, slug: slugify(`${formData.nom} ${formData.prenom}`) }));
-    }
-  }, [formData.nom, formData.prenom, slugManuallyEdited]);
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(Boolean(initialData?.slug));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,10 +41,11 @@ export default function EquipeForm({ initialData, onSubmit, onCancel, error, isL
       setSlugManuallyEdited(true);
     }
 
-    setFormData({
-      ...formData,
-      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value,
-    });
+    const next = { ...formData, [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value };
+    if (!slugManuallyEdited && (name === 'nom' || name === 'prenom') && next.nom && next.prenom) {
+      next.slug = slugify(`${next.nom} ${next.prenom}`);
+    }
+    setFormData(next);
   };
 
   return (

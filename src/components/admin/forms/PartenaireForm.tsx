@@ -1,32 +1,21 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { slugify } from '@/lib/admin/slugify';
+import { flag, text, type AdminFormProps } from '@/lib/admin/types';
 
-interface PartenaireFormProps {
-  initialData?: any;
-  onSubmit: (data: any) => void;
-  onCancel: () => void;
-  error?: string | null;
-  isLoading?: boolean;
-}
+type PartenaireFormProps = AdminFormProps;
 
 export default function PartenaireForm({ initialData, onSubmit, onCancel, error, isLoading }: PartenaireFormProps) {
   const [formData, setFormData] = useState({
-    nom: initialData?.nom || '',
-    slug: initialData?.slug || '',
-    categorie: initialData?.categorie || '',
-    logo: initialData?.logo || '',
-    description: initialData?.description || '',
-    published: initialData?.published ?? false,
+    nom: text(initialData, 'nom'),
+    slug: text(initialData, 'slug'),
+    categorie: text(initialData, 'categorie'),
+    logo: text(initialData, 'logo'),
+    description: text(initialData, 'description'),
+    published: flag(initialData, 'published', false),
   });
-  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
-
-  useEffect(() => {
-    if (!slugManuallyEdited && formData.nom) {
-      setFormData((prev) => ({ ...prev, slug: slugify(formData.nom) }));
-    }
-  }, [formData.nom, slugManuallyEdited]);
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(Boolean(initialData?.slug));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,10 +29,11 @@ export default function PartenaireForm({ initialData, onSubmit, onCancel, error,
       setSlugManuallyEdited(true);
     }
 
-    setFormData({
-      ...formData,
-      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value,
-    });
+    const next = { ...formData, [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value };
+    if (!slugManuallyEdited && name === 'nom' && next.nom) {
+      next.slug = slugify(next.nom);
+    }
+    setFormData(next);
   };
 
   return (

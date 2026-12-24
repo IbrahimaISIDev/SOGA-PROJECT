@@ -2,7 +2,8 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/admin/api';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { apiErrorMessage, lines, record, text, type AdminPayload } from '@/lib/admin/types';
 import {
   Building2, MapPin, Share2, Link2, AtSign, Save, Sparkles,
   Target, GraduationCap, Network, Landmark, Camera, PlaySquare,
@@ -45,60 +46,68 @@ function toTextarea(value: unknown): string {
   return JSON.stringify(value, null, 2);
 }
 
+function formFromData(d: Record<string, unknown>): typeof EMPTY_FORM {
+  const fondatrice = record(d.fondatrice);
+  const campusInfo = record(d.campusInfo);
+  return {
+    nom: text(d, 'nom'),
+    sigle: text(d, 'sigle'),
+    tagline: text(d, 'tagline'),
+    presentation: text(d, 'presentation'),
+    historique: text(d, 'historique'),
+    adresse: text(d, 'adresse'),
+    email: text(d, 'email'),
+    telephone: text(d, 'telephone'),
+    horaires: text(d, 'horaires'),
+    facebook: text(d, 'facebook'),
+    linkedin: text(d, 'linkedin'),
+    instagram: text(d, 'instagram'),
+    youtube: text(d, 'youtube'),
+    twitter: text(d, 'twitter'),
+    campuses: toTextarea(d.campuses ?? []),
+    mission: text(d, 'mission'),
+    vision: text(d, 'vision'),
+    valeurs: toTextarea(d.valeurs ?? []),
+    chiffres: toTextarea(d.chiffres ?? []),
+    fondatriceNom: text(fondatrice, 'nom'),
+    fondatriceTitre: text(fondatrice, 'titre'),
+    fondatriceQualifications: text(fondatrice, 'qualifications'),
+    fondatriceCitation: text(fondatrice, 'citation'),
+    fondatriceBiographie: lines(fondatrice, 'biographie'),
+    fondatricePortrait: text(fondatrice, 'portrait'),
+    organigramme: toTextarea(d.organigramme ?? []),
+    campusDescription: text(campusInfo, 'description'),
+    campusInfrastructures: toTextarea(campusInfo?.infrastructures ?? []),
+    campusPhotos: lines(campusInfo, 'photos'),
+  };
+}
+
 export default function InstitutionPage() {
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [jsonErrors, setJsonErrors] = useState<Record<string, string>>({});
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, dataUpdatedAt } = useQuery({
     queryKey: ['institution'],
-    queryFn: () => api.get('/institution').then((res) => res.data),
+    queryFn: () => api.get<{ data?: unknown }>('/institution').then((res) => res.data),
   });
 
-  useEffect(() => {
-    const d = data?.data;
-    if (!d) return;
-    setFormData({
-      nom: d.nom || '',
-      sigle: d.sigle || '',
-      tagline: d.tagline || '',
-      presentation: d.presentation || '',
-      historique: d.historique || '',
-      adresse: d.adresse || '',
-      email: d.email || '',
-      telephone: d.telephone || '',
-      horaires: d.horaires || '',
-      facebook: d.facebook || '',
-      linkedin: d.linkedin || '',
-      instagram: d.instagram || '',
-      youtube: d.youtube || '',
-      twitter: d.twitter || '',
-      campuses: toTextarea(d.campuses ?? []),
-      mission: d.mission || '',
-      vision: d.vision || '',
-      valeurs: toTextarea(d.valeurs ?? []),
-      chiffres: toTextarea(d.chiffres ?? []),
-      fondatriceNom: d.fondatrice?.nom || '',
-      fondatriceTitre: d.fondatrice?.titre || '',
-      fondatriceQualifications: d.fondatrice?.qualifications || '',
-      fondatriceCitation: d.fondatrice?.citation || '',
-      fondatriceBiographie: (d.fondatrice?.biographie || []).join('\n'),
-      fondatricePortrait: d.fondatrice?.portrait || '',
-      organigramme: toTextarea(d.organigramme ?? []),
-      campusDescription: d.campusInfo?.description || '',
-      campusInfrastructures: toTextarea(d.campusInfo?.infrastructures ?? []),
-      campusPhotos: (d.campusInfo?.photos || []).join('\n'),
-    });
-  }, [data]);
+  // Recharge le formulaire à chaque nouvelle réponse de l'API (chargement initial et après sauvegarde).
+  const [loadedAt, setLoadedAt] = useState(0);
+  const loaded = record(data?.data);
+  if (loaded && dataUpdatedAt !== loadedAt) {
+    setLoadedAt(dataUpdatedAt);
+    setFormData(formFromData(loaded));
+  }
 
   const mutation = useMutation({
-    mutationFn: (data: any) => api.put('/institution', data),
+    mutationFn: (payload: AdminPayload) => api.put('/institution', payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['institution'] });
       alert('Institution mise à jour avec succès');
     },
-    onError: (err: any) => {
-      alert(err.response?.data?.error || 'Erreur lors de la sauvegarde');
+    onError: (err) => {
+      alert(apiErrorMessage(err) || 'Erreur lors de la sauvegarde');
     },
   });
 
