@@ -1,14 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import Honeypot from "@/components/ui/Honeypot";
+import { HONEYPOT_FIELD, honeypotValue, submitErrorMessage } from "@/lib/forms";
 import { Input } from "@/components/ui/Input";
 
 interface Props {
+  slug: string;
   titre: string;
   inscriptionOuverte: boolean;
 }
 
-export default function EvenementInscriptionForm({ titre, inscriptionOuverte }: Props) {
+export default function EvenementInscriptionForm({ slug, titre, inscriptionOuverte }: Props) {
   const [nom, setNom] = useState("");
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -27,9 +30,12 @@ export default function EvenementInscriptionForm({ titre, inscriptionOuverte }: 
       const res = await fetch("/api/evenement-inscription", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nom, email, titre }),
+        body: JSON.stringify({ nom, email, slug, [HONEYPOT_FIELD]: honeypotValue(e) }),
       });
-      if (!res.ok) throw new Error("request-failed");
+      if (!res.ok) {
+        setError(await submitErrorMessage(res, "Une erreur est survenue. Veuillez réessayer."));
+        return;
+      }
       setSubmitted(true);
     } catch {
       setError("Une erreur est survenue. Veuillez réessayer.");
@@ -96,7 +102,8 @@ export default function EvenementInscriptionForm({ titre, inscriptionOuverte }: 
             >
               {submitting ? "Envoi en cours…" : "Confirmer mon inscription"}
             </button>
-          </form>
+            <Honeypot />
+    </form>
           <p className="text-eyebrow text-soga-muted mt-4 text-center text-[10px]">
             Inscription gratuite · Confirmation par e-mail
           </p>

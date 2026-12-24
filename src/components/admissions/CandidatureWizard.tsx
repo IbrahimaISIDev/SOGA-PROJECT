@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Formation } from "@/data/formations";
 import { Input, Select } from "@/components/ui/Input";
 import { isValidEmail } from "@/lib/validators";
+import { HONEYPOT_FIELD } from "@/lib/forms";
 import {
   DIPLOMES,
   DOCUMENTS,
@@ -148,7 +149,7 @@ export default function CandidatureWizard({ formations }: { formations: Formatio
     for (const [key, value] of Object.entries(fields)) body.append(key, value.trim());
     body.append("formation", formationChoisie);
     body.append("attestation", attestation ? "on" : "");
-    body.append("website", honeypot);
+    body.append(HONEYPOT_FIELD, honeypot);
     for (const doc of DOCUMENTS) {
       const file = files[doc.key];
       if (file) body.append(pieceField(doc.key), file, file.name);
@@ -514,15 +515,17 @@ export default function CandidatureWizard({ formations }: { formations: Formatio
             </div>
             {/* Honeypot anti-spam : invisible et ignoré par les humains. */}
             <div aria-hidden="true" className="absolute -left-[9999px] w-px h-px overflow-hidden">
-              <label htmlFor="website">Site web</label>
-              <input
-                id="website"
-                type="text"
-                tabIndex={-1}
-                autoComplete="off"
-                value={honeypot}
-                onChange={(e) => setHoneypot(e.target.value)}
-              />
+              <label>
+                Ne pas remplir ce champ
+                <input
+                  name={HONEYPOT_FIELD}
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                />
+              </label>
             </div>
             <label className="flex items-start gap-3 cursor-pointer">
               <input

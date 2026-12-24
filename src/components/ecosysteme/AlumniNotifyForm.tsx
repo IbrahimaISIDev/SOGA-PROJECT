@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Honeypot from "@/components/ui/Honeypot";
+import { HONEYPOT_FIELD, honeypotValue, submitErrorMessage } from "@/lib/forms";
 
 export default function AlumniNotifyForm() {
   const [email, setEmail] = useState("");
@@ -18,9 +20,12 @@ export default function AlumniNotifyForm() {
       const res = await fetch("/api/alumni-notify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, [HONEYPOT_FIELD]: honeypotValue(e) }),
       });
-      if (!res.ok) throw new Error("request-failed");
+      if (!res.ok) {
+        setError(await submitErrorMessage(res, "Une erreur est survenue. Veuillez réessayer."));
+        return;
+      }
       setSent(true);
     } catch {
       setError("Une erreur est survenue. Veuillez réessayer.");
@@ -60,7 +65,8 @@ export default function AlumniNotifyForm() {
         >
           {submitting ? "Envoi…" : "Être informé du lancement"}
         </button>
-      </form>
+        <Honeypot />
+    </form>
       {error && (
         <p className="text-[12px] text-red-600 mt-2" role="alert">
           {error}

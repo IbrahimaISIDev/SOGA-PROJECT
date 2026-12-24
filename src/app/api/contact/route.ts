@@ -1,3 +1,4 @@
+import { guardForm, jsonHoneypot, tooLong, MAX_LEN, FORM_LIMITS } from "@/lib/antispam";
 import { sendNotificationEmail, escapeHtml } from "@/lib/mailer";
 import { isNonEmptyString, isValidEmail } from "@/lib/validators";
 
@@ -16,13 +17,24 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, error: "Corps de requête invalide." }, { status: 400 });
   }
 
+  const blocked = guardForm(request, jsonHoneypot(body), FORM_LIMITS.contact);
+  if (blocked) return blocked;
+
   const { nom, email, motif, message } = (body ?? {}) as Record<string, unknown>;
+
+  if (
+    tooLong(nom, MAX_LEN.name) ||
+    tooLong(email, MAX_LEN.email) ||
+    tooLong(message, MAX_LEN.message)
+  ) {
+    return Response.json({ ok: false, error: "Un des champs est trop long." }, { status: 400 });
+  }
 
   if (
     !isNonEmptyString(nom) ||
     !isValidEmail(email) ||
     typeof motif !== "string" ||
-    !(motif in MOTIFS) ||
+    !Object.hasOwn(MOTIFS, motif) ||
     !isNonEmptyString(message, 10)
   ) {
     return Response.json({ ok: false, error: "Champs manquants ou invalides." }, { status: 400 });

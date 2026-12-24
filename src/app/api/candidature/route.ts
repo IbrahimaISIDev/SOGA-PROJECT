@@ -1,3 +1,5 @@
+import { guardForm, FORM_LIMITS } from "@/lib/antispam";
+import { HONEYPOT_FIELD } from "@/lib/forms";
 import { sendNotificationEmail, escapeHtml, type MailAttachment } from "@/lib/mailer";
 import { isNonEmptyString, isValidEmail } from "@/lib/validators";
 import { getFormations } from "@/lib/api/formations";
@@ -56,8 +58,8 @@ export async function POST(request: Request) {
     return bad("Requête invalide. Le total des pièces jointes dépasse peut-être 4 Mo.");
   }
 
-  // Honeypot : champ invisible pour un humain, rempli par les robots.
-  if (text(form, "website")) return Response.json({ ok: true });
+  const blocked = guardForm(request, text(form, HONEYPOT_FIELD), FORM_LIMITS.candidature);
+  if (blocked) return blocked;
 
   const f = {
     prenom: text(form, "prenom"),
