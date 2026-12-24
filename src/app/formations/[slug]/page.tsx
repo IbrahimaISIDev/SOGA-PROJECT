@@ -11,6 +11,12 @@ import { getFormations } from "@/lib/api/formations";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/site";
 import { getInstitution } from "@/lib/api/institution";
+import { POLE_LABELS, isPole } from "@/lib/poles";
+
+// Une formation saisie avant la liste fermée peut porter un pôle inconnu : on affiche alors la valeur brute.
+function poleLabel(pole: string): string {
+  return isPole(pole) ? POLE_LABELS[pole] : pole;
+}
 
 export async function generateStaticParams() {
   const formations = await getFormations();
@@ -31,12 +37,6 @@ export async function generateMetadata({
     description: formation.description,
   };
 }
-
-const poleLabel: Record<string, string> = {
-  technique: "Pôle Technique",
-  managerial: "Pôle Managérial",
-  courte: "Formations courtes",
-};
 
 export default async function FicheFormation({
   params,
@@ -100,7 +100,7 @@ export default async function FicheFormation({
                     href={`/formations?pole=${formation.pole}`}
                     className="hover:text-white/70 transition-colors"
                   >
-                    {poleLabel[formation.pole] ?? formation.pole}
+                    {poleLabel(formation.pole)}
                   </Link>
                 </li>
                 <li aria-hidden>/</li>
@@ -352,7 +352,7 @@ export default async function FicheFormation({
             >
               <div className="container-soga">
                 <p className="text-eyebrow text-soga-muted mb-3">
-                  {(poleLabel[formation.pole] ?? formation.pole).toUpperCase()} — AUTRES FORMATIONS
+                  {poleLabel(formation.pole).toUpperCase()} — AUTRES FORMATIONS
                 </p>
                 <h2 id="autres-title" className="text-h2 text-soga-ink mb-8">
                   À explorer aussi.

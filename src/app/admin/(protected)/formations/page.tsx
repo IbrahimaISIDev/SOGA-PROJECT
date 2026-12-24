@@ -15,6 +15,7 @@ export default function FormationsPage() {
       columns={[
         { key: 'titre', label: 'Titre' },
         { key: 'codeFiliere', label: 'Code Filière' },
+        { key: 'pole', label: 'Pôle' },
         { key: 'niveau', label: 'Niveau' },
         { key: 'published', label: 'Publié' },
       ]}

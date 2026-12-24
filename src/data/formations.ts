@@ -2,7 +2,9 @@ import { readCollection } from "@/lib/content";
 
 export type Niveau = "Technicien Spécialisé" | "BTS" | "Licence" | "Master";
 export type Mode = "Temps plein" | "Alternance";
-export type Pole = "technique" | "managerial" | "courte";
+import type { Pole } from "@/lib/poles";
+
+export type { Pole };
 
 export interface Formation {
   id: string;

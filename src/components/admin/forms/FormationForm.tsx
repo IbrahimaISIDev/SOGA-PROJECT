@@ -3,15 +3,19 @@
 import { useState } from 'react';
 import { slugify } from '@/lib/admin/slugify';
 import { flag, lines, text, type AdminFormProps } from '@/lib/admin/types';
+import { POLES, POLE_LABELS, isPole } from '@/lib/poles';
 
 type FormationFormProps = AdminFormProps;
 
 export default function FormationForm({ initialData, onSubmit, onCancel, error, isLoading }: FormationFormProps) {
+  // Pôle saisi avant la liste fermée et non reconnu : à remplacer avant d'enregistrer.
+  const legacyPole = text(initialData, 'pole');
+  const unknownPole = legacyPole !== '' && !isPole(legacyPole) ? legacyPole : null;
   const [formData, setFormData] = useState({
     titre: text(initialData, 'titre'),
     slug: text(initialData, 'slug'),
     codeFiliere: text(initialData, 'codeFiliere'),
-    pole: text(initialData, 'pole'),
+    pole: unknownPole ? '' : legacyPole,
     niveau: text(initialData, 'niveau'),
     rythme: text(initialData, 'rythme'),
     duree: text(initialData, 'duree'),
@@ -107,14 +111,25 @@ export default function FormationForm({ initialData, onSubmit, onCancel, error, 
 
         <div className="space-y-2">
           <label className="block text-sm font-semibold text-soga-black mb-2">Pôle</label>
-          <input
-            type="text"
+          <select
             name="pole"
             value={formData.pole}
             onChange={handleChange}
-            placeholder="Ex: Informatique"
-            className="w-full px-4 py-3 border-2 border-admin-muted/30 rounded-lg focus:outline-none focus:border-soga-gold focus:ring-2 focus:ring-soga-gold/20 transition-all duration-200 bg-white text-soga-black placeholder:text-admin-muted/50"
-          />
+            required
+            className="w-full px-4 py-3 border-2 border-admin-muted/30 rounded-lg focus:outline-none focus:border-soga-gold focus:ring-2 focus:ring-soga-gold/20 transition-all duration-200 bg-white text-soga-black"
+          >
+            <option value="">— Sélectionner —</option>
+            {POLES.map((pole) => (
+              <option key={pole} value={pole}>
+                {POLE_LABELS[pole]}
+              </option>
+            ))}
+          </select>
+          {unknownPole && (
+            <p className="text-sm text-amber-700">
+              Pôle actuel non reconnu : « {unknownPole} ». Choisissez un pôle dans la liste.
+            </p>
+          )}
         </div>
       </div>
 
