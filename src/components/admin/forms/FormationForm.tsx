@@ -3,21 +3,27 @@
 import { useState } from 'react';
 import { slugify } from '@/lib/admin/slugify';
 import { flag, lines, text, type AdminFormProps } from '@/lib/admin/types';
-import { POLES, POLE_LABELS, isPole } from '@/lib/poles';
+import { NIVEAUX, POLES, POLE_LABELS, RYTHMES } from '@/lib/formation-options';
+import ChoiceField, { initialChoice } from './ChoiceField';
+
+const POLE_OPTIONS = POLES.map((value) => ({ value, label: POLE_LABELS[value] }));
+const NIVEAU_OPTIONS = NIVEAUX.map((value) => ({ value, label: value }));
+const RYTHME_OPTIONS = RYTHMES.map((value) => ({ value, label: value }));
 
 type FormationFormProps = AdminFormProps;
 
 export default function FormationForm({ initialData, onSubmit, onCancel, error, isLoading }: FormationFormProps) {
-  // Pôle saisi avant la liste fermée et non reconnu : à remplacer avant d'enregistrer.
-  const legacyPole = text(initialData, 'pole');
-  const unknownPole = legacyPole !== '' && !isPole(legacyPole) ? legacyPole : null;
+  // Valeurs saisies en texte libre avant les listes fermées : à remplacer si elles sont hors liste.
+  const pole = initialChoice(text(initialData, 'pole'), POLES);
+  const niveau = initialChoice(text(initialData, 'niveau'), NIVEAUX);
+  const rythme = initialChoice(text(initialData, 'rythme'), RYTHMES);
   const [formData, setFormData] = useState({
     titre: text(initialData, 'titre'),
     slug: text(initialData, 'slug'),
     codeFiliere: text(initialData, 'codeFiliere'),
-    pole: unknownPole ? '' : legacyPole,
-    niveau: text(initialData, 'niveau'),
-    rythme: text(initialData, 'rythme'),
+    pole: pole.value,
+    niveau: niveau.value,
+    rythme: rythme.value,
     duree: text(initialData, 'duree'),
     description: text(initialData, 'description'),
     image: text(initialData, 'image'),
@@ -109,54 +115,34 @@ export default function FormationForm({ initialData, onSubmit, onCancel, error, 
           />
         </div>
 
-        <div className="space-y-2">
-          <label className="block text-sm font-semibold text-soga-black mb-2">Pôle</label>
-          <select
-            name="pole"
-            value={formData.pole}
-            onChange={handleChange}
-            required
-            className="w-full px-4 py-3 border-2 border-admin-muted/30 rounded-lg focus:outline-none focus:border-soga-gold focus:ring-2 focus:ring-soga-gold/20 transition-all duration-200 bg-white text-soga-black"
-          >
-            <option value="">— Sélectionner —</option>
-            {POLES.map((pole) => (
-              <option key={pole} value={pole}>
-                {POLE_LABELS[pole]}
-              </option>
-            ))}
-          </select>
-          {unknownPole && (
-            <p className="text-sm text-amber-700">
-              Pôle actuel non reconnu : « {unknownPole} ». Choisissez un pôle dans la liste.
-            </p>
-          )}
-        </div>
+        <ChoiceField
+          label="Pôle"
+          name="pole"
+          value={formData.pole}
+          options={POLE_OPTIONS}
+          unknownValue={pole.unknown}
+          onChange={handleChange}
+        />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="space-y-2">
-          <label className="block text-sm font-semibold text-soga-black mb-2">Niveau</label>
-          <input
-            type="text"
-            name="niveau"
-            value={formData.niveau}
-            onChange={handleChange}
-            placeholder="Ex: Bac+2"
-            className="w-full px-4 py-3 border-2 border-admin-muted/30 rounded-lg focus:outline-none focus:border-soga-gold focus:ring-2 focus:ring-soga-gold/20 transition-all duration-200 bg-white text-soga-black placeholder:text-admin-muted/50"
-          />
-        </div>
+        <ChoiceField
+          label="Niveau"
+          name="niveau"
+          value={formData.niveau}
+          options={NIVEAU_OPTIONS}
+          unknownValue={niveau.unknown}
+          onChange={handleChange}
+        />
 
-        <div className="space-y-2">
-          <label className="block text-sm font-semibold text-soga-black mb-2">Rythme</label>
-          <input
-            type="text"
-            name="rythme"
-            value={formData.rythme}
-            onChange={handleChange}
-            placeholder="Ex: Temps plein"
-            className="w-full px-4 py-3 border-2 border-admin-muted/30 rounded-lg focus:outline-none focus:border-soga-gold focus:ring-2 focus:ring-soga-gold/20 transition-all duration-200 bg-white text-soga-black placeholder:text-admin-muted/50"
-          />
-        </div>
+        <ChoiceField
+          label="Rythme"
+          name="rythme"
+          value={formData.rythme}
+          options={RYTHME_OPTIONS}
+          unknownValue={rythme.unknown}
+          onChange={handleChange}
+        />
 
         <div className="space-y-2">
           <label className="block text-sm font-semibold text-soga-black mb-2">Durée</label>
